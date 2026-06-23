@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Home Maintenance Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ── Reset & tokens ──────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #F7F6F2;
+  --surface:   #FFFFFF;
+  --slate:     #1E2A3A;
+  --slate-mid: #3D4F63;
+  --slate-lt:  #8797A8;
+  --border:    #E2E0D8;
+  --blue:      #2563EB;
+  --blue-lt:   #EFF4FF;
+  --red:       #C0392B;
+  --red-lt:    #FDECEA;
+  --amber:     #D97706;
+  --amber-lt:  #FFFBEB;
+  --green:     #2D7D46;
+  --green-lt:  #ECFDF5;
+  --gray-lt:   #F0EEE8;
+  --radius:    10px;
+  --shadow:    0 1px 4px rgba(30,42,58,.07), 0 4px 12px rgba(30,42,58,.05);
+  --font:      'DM Sans', sans-serif;
+  --mono:      'DM Mono', monospace;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--slate);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header ──────────────────────────────────────────────────── */
+.header {
+  background: var(--slate);
+  color: #fff;
+  padding: 0 28px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.header-brand { display: flex; align-items: center; gap: 10px; }
+.header-icon  { font-size: 20px; }
+.header-title { font-size: 17px; font-weight: 600; letter-spacing: -.2px; }
+.header-sub   { font-size: 12px; color: rgba(255,255,255,.5); font-family: var(--mono); margin-top: 1px; }
+.header-actions { display: flex; align-items: center; gap: 10px; }
+
+/* ── Health bar ──────────────────────────────────────────────── */
+.health-bar-wrap {
+  background: var(--slate-mid);
+  padding: 0 28px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.health-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255,255,255,.15);
+  overflow: hidden;
+  display: flex;
+}
+.health-segment { height: 100%; transition: width .4s ease; }
+.health-segment.overdue  { background: #E85C4A; }
+.health-segment.pending  { background: #F5A623; }
+.health-segment.done     { background: #34C77B; }
+.health-segment.postponed{ background: #8797A8; }
+.health-labels { display: flex; gap: 14px; font-size: 11px; color: rgba(255,255,255,.65); font-family: var(--mono); white-space: nowrap; }
+.health-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+
+/* ── Layout ──────────────────────────────────────────────────── */
+.layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  height: calc(100vh - 96px);
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────── */
+.sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.sidebar-section { padding: 18px 20px 0; }
+.sidebar-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  color: var(--slate-lt);
+  margin-bottom: 10px;
+}
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+.stat-card {
+  background: var(--bg);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+}
+.stat-num  { font-size: 22px; font-weight: 600; font-family: var(--mono); line-height: 1; }
+.stat-lbl  { font-size: 11px; color: var(--slate-lt); margin-top: 2px; }
+.stat-card.red    { background: var(--red-lt);   border-color: #FBCACA; }
+.stat-card.red    .stat-num { color: var(--red); }
+.stat-card.amber  { background: var(--amber-lt); border-color: #FDE68A; }
+.stat-card.amber  .stat-num { color: var(--amber); }
+.stat-card.green  { background: var(--green-lt); border-color: #A7F3D0; }
+.stat-card.green  .stat-num { color: var(--green); }
+
+.task-list { padding: 0 20px 20px; }
+.task-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  gap: 8px;
+}
+.task-item:last-child { border-bottom: none; }
+.task-item-name { flex: 1; color: var(--slate); line-height: 1.3; }
+.crit-pill {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.crit-high   { background: var(--red-lt);   color: var(--red); }
+.crit-medium { background: var(--amber-lt); color: var(--amber); }
+.crit-low    { background: var(--green-lt); color: var(--green); }
+
+/* ── Main ────────────────────────────────────────────────────── */
+.main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* ── Section headers ─────────────────────────────────────────── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--slate);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-count {
+  font-size: 11px;
+  font-family: var(--mono);
+  background: var(--gray-lt);
+  border: 1px solid var(--border);
+  color: var(--slate-mid);
+  padding: 1px 7px;
+  border-radius: 99px;
+}
+.filter-tabs { display: flex; gap: 6px; }
+.filter-tab {
+  font-size: 12px;
+  font-family: var(--font);
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--slate-mid);
+  cursor: pointer;
+  transition: all .15s;
+}
+.filter-tab:hover  { border-color: var(--blue); color: var(--blue); }
+.filter-tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+/* ── Event cards ─────────────────────────────────────────────── */
+.events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.event-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: box-shadow .15s;
+  position: relative;
+  overflow: hidden;
+}
+.event-card:hover { box-shadow: 0 2px 8px rgba(30,42,58,.10), 0 8px 20px rgba(30,42,58,.07); }
+.event-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+}
+.event-card.overdue  { border-color: #FBCACA; }
+.event-card.overdue::before  { background: var(--red); }
+.event-card.pending::before  { background: var(--amber); }
+.event-card.done     { opacity: .75; }
+.event-card.done::before     { background: var(--green); }
+.event-card.postponed::before{ background: var(--slate-lt); }
+
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.card-name { font-size: 14px; font-weight: 600; line-height: 1.35; flex: 1; }
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--slate-lt);
+}
+.card-date {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--slate-mid);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.overdue-badge {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--red);
+  background: var(--red-lt);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.status-badge {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.status-done      { color: var(--green); background: var(--green-lt); }
+.status-postponed { color: var(--slate-lt); background: var(--gray-lt); }
+.status-pending   { color: var(--amber); background: var(--amber-lt); }
+
+.card-notes {
+  font-size: 12px;
+  color: var(--slate-lt);
+  line-height: 1.4;
+  font-style: italic;
+}
+.card-actions { display: flex; gap: 8px; }
+.btn {
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all .15s;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.btn-done {
+  background: var(--green-lt);
+  color: var(--green);
+  border-color: #A7F3D0;
+}
+.btn-done:hover { background: var(--green); color: #fff; border-color: var(--green); }
+.btn-postpone {
+  background: var(--surface);
+  color: var(--slate-mid);
+}
+.btn-postpone:hover { background: var(--gray-lt); }
+.btn-primary {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+.btn-primary:hover { background: #1d4fd8; }
+.btn-sm { padding: 4px 9px; font-size: 11px; }
+
+/* ── Empty state ─────────────────────────────────────────────── */
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--slate-lt);
+  grid-column: 1 / -1;
+}
+.empty-icon { font-size: 32px; margin-bottom: 8px; }
+.empty-msg  { font-size: 14px; }
+
+/* ── Past events (compact table) ────────────────────────────── */
+.past-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+}
+.past-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  color: var(--slate-lt);
+  padding: 10px 14px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.past-table td {
+  padding: 10px 14px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.past-table tr:last-child td { border-bottom: none; }
+.past-table tr:hover td { background: #FAFAF8; }
+.date-mono { font-family: var(--mono); font-size: 12px; color: var(--slate-mid); }
+
+/* ── Modal ───────────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(30,42,58,.4);
+  backdrop-filter: blur(3px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: 0 8px 40px rgba(30,42,58,.2);
+  padding: 28px;
+  width: 380px;
+  max-width: 95vw;
+  transform: translateY(10px); transition: transform .2s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+.modal-sub   { font-size: 13px; color: var(--slate-lt); margin-bottom: 20px; line-height: 1.4; }
+.form-group  { margin-bottom: 14px; }
+.form-label  { font-size: 12px; font-weight: 500; color: var(--slate-mid); margin-bottom: 5px; display: block; }
+.form-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--slate);
+  background: var(--bg);
+  outline: none;
+  transition: border-color .15s;
+}
+.form-input:focus { border-color: var(--blue); background: #fff; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* ── Toast ───────────────────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--slate);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.2);
+  transform: translateY(16px); opacity: 0;
+  transition: all .25s;
+  pointer-events: none;
+  z-index: 200;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { background: var(--green); }
+.toast.error   { background: var(--red); }
+
+/* ── Loading ─────────────────────────────────────────────────── */
+.loading {
+  display: flex; align-items: center; justify-content: center;
+  padding: 40px; gap: 10px; color: var(--slate-lt); font-size: 13px;
+  grid-column: 1 / -1;
+}
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Config banner ───────────────────────────────────────────── */
+.config-banner {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  font-size: 13px;
+  color: #92400E;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.config-banner code {
+  font-family: var(--mono);
+  background: rgba(0,0,0,.06);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .sidebar { display: none; }
+  .main { padding: 16px; }
+  .health-labels { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header class="header">
+  <div class="header-brand">
+    <span class="header-icon">🏠</span>
+    <div>
+      <div class="header-title">Home Maintenance</div>
+      <div class="header-sub" id="last-updated">Loading…</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-primary btn-sm" onclick="refreshAll()">↻ Refresh</button>
+  </div>
+</header>
+
+<!-- ── Health bar ── -->
+<div class="health-bar-wrap">
+  <div class="health-bar" id="health-bar">
+    <div class="health-segment overdue"   id="seg-overdue"   style="width:0%"></div>
+    <div class="health-segment pending"   id="seg-pending"   style="width:0%"></div>
+    <div class="health-segment postponed" id="seg-postponed" style="width:0%"></div>
+    <div class="health-segment done"      id="seg-done"      style="width:0%"></div>
+  </div>
+  <div class="health-labels">
+    <span><span class="health-dot" style="background:#E85C4A"></span><span id="lbl-overdue">0 overdue</span></span>
+    <span><span class="health-dot" style="background:#F5A623"></span><span id="lbl-pending">0 pending</span></span>
+    <span><span class="health-dot" style="background:#8797A8"></span><span id="lbl-postponed">0 postponed</span></span>
+    <span><span class="health-dot" style="background:#34C77B"></span><span id="lbl-done">0 done</span></span>
+  </div>
+</div>
+
+<!-- ── Layout ── -->
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Overview</div>
+      <div class="stat-grid" id="stat-grid">
+        <div class="stat-card red">   <div class="stat-num" id="stat-overdue">—</div><div class="stat-lbl">Overdue</div></div>
+        <div class="stat-card amber"> <div class="stat-num" id="stat-pending">—</div><div class="stat-lbl">Upcoming</div></div>
+        <div class="stat-card">       <div class="stat-num" id="stat-postponed">—</div><div class="stat-lbl">Postponed</div></div>
+        <div class="stat-card green"> <div class="stat-num" id="stat-done">—</div><div class="stat-lbl">Done</div></div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">All Tasks</div>
+    </div>
+    <div class="task-list" id="task-list">
+      <div class="loading"><div class="spinner"></div> Loading…</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div id="config-notice"></div>
+
+    <!-- Upcoming -->
+    <section>
+      <div class="section-header">
+        <div class="section-title">
+          📋 Upcoming &amp; Overdue
+          <span class="section-count" id="upcoming-count">0</span>
+        </div>
+        <div class="filter-tabs">
+          <button class="filter-tab active" onclick="setFilter('all',this)">All</button>
+          <button class="filter-tab" onclick="setFilter('overdue',this)">Overdue</button>
+          <button class="filter-tab" onclick="setFilter('soon',this)">Next 14 days</button>
+        </div>
+      </div>
+      <div class="events-grid" id="upcoming-grid">
+        <div class="loading"><div class="spinner"></div> Loading events…</div>
+      </div>
+    </section>
+
+    <!-- Past -->
+    <section>
+      <div class="section-header">
+        <div class="section-title">
+          📁 Past Events
+          <span class="section-count" id="past-count">0</span>
+        </div>
+      </div>
+      <table class="past-table" id="past-table">
+        <thead>
+          <tr>
+            <th>Task</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Completed / Postponed to</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="past-body">
+          <tr><td colspan="5"><div class="loading"><div class="spinner"></div> Loading…</div></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+
+<!-- ── Postpone modal ── -->
+<div class="modal-overlay" id="postpone-modal">
+  <div class="modal">
+    <div class="modal-title">Postpone task</div>
+    <div class="modal-sub" id="postpone-task-name">Choose a new due date for this task.</div>
+    <div class="form-group">
+      <label class="form-label" for="postpone-date">New due date</label>
+      <input type="date" id="postpone-date" class="form-input"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="postpone-notes">Notes (optional)</label>
+      <input type="text" id="postpone-notes" class="form-input" placeholder="Reason for postponing…"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmPostpone()">Postpone</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  CONFIGURATION — paste your Apps Script Web App URL here
+// ══════════════════════════════════════════════════════════════
+const API_URL = "https://script.google.com/macros/s/AKfycbxxmzOLq4JlHh7CP4vvkMWikcNqPA04SjEeXbv1eMpKsBBYGb92CLEK5QpLAroYxWBD/exec";
+// ══════════════════════════════════════════════════════════════
+
+// ── State ─────────────────────────────────────────────────────
+let allEvents  = [];
+let allTasks   = [];
+let activeFilter = "all";
+let pendingPostponeId = null;
+
+// ── Init ──────────────────────────────────────────────────────
+window.addEventListener("DOMContentLoaded", () => {
+  if (API_URL.includes("YOUR_APPS_SCRIPT")) {
+    document.getElementById("config-notice").innerHTML = `
+      <div class="config-banner">
+        ⚠️ <div><strong>Setup required:</strong> Open this file and replace
+        <code>YOUR_APPS_SCRIPT_WEB_APP_URL_HERE</code> with your deployed
+        Apps Script URL. See Phase 2 deployment steps.</div>
+      </div>`;
+    renderMockData();
+    return;
+  }
+  refreshAll();
+});
+
+// ── API calls ─────────────────────────────────────────────────
+function apiFetch(params) {
+  return new Promise((resolve, reject) => {
+    // JSONP — injects a <script> tag to bypass CORS entirely.
+    // Works from file://, GitHub Pages, or any origin.
+    const cbName = "_cb_" + Math.random().toString(36).slice(2);
+    params.callback = cbName;
+    const qs     = new URLSearchParams(params).toString();
+    const script = document.createElement("script");
+
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error("Request timed out after 10s"));
+    }, 10000);
+
+    window[cbName] = (data) => {
+      cleanup();
+      resolve(data);
+    };
+
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[cbName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    script.onerror = () => { cleanup(); reject(new Error("Failed to reach API")); };
+    script.src = `${API_URL}?${qs}`;
+    document.body.appendChild(script);
+  });
+}
+
+async function refreshAll() {
+  document.getElementById("last-updated").textContent = "Refreshing…";
+  try {
+    const [tasksData, eventsData] = await Promise.all([
+      apiFetch({ action: "getTasks" }),
+      apiFetch({ action: "getEvents", horizon: 365 }),
+    ]);
+    allTasks  = tasksData.tasks  || [];
+    allEvents = eventsData.events || [];
+    renderAll();
+    document.getElementById("last-updated").textContent =
+      "Updated " + new Date().toLocaleTimeString();
+  } catch (e) {
+    showToast("Could not reach API: " + e.message, "error");
+    document.getElementById("last-updated").textContent = "Error — check API URL";
+  }
+}
+
+// ── Render all ────────────────────────────────────────────────
+function renderAll() {
+  renderStats();
+  renderHealthBar();
+  renderTaskList();
+  renderUpcoming();
+  renderPast();
+}
+
+// ── Stats ─────────────────────────────────────────────────────
+function renderStats() {
+  const overdue   = allEvents.filter(e => e.is_overdue).length;
+  const pending   = allEvents.filter(e => e.status === "pending" && !e.is_overdue).length;
+  const postponed = allEvents.filter(e => e.status === "postponed").length;
+  const done      = allEvents.filter(e => e.status === "done").length;
+  document.getElementById("stat-overdue").textContent   = overdue;
+  document.getElementById("stat-pending").textContent   = pending;
+  document.getElementById("stat-postponed").textContent = postponed;
+  document.getElementById("stat-done").textContent      = done;
+}
+
+// ── Health bar ────────────────────────────────────────────────
+function renderHealthBar() {
+  const total     = allEvents.length || 1;
+  const overdue   = allEvents.filter(e => e.is_overdue).length;
+  const pending   = allEvents.filter(e => e.status === "pending" && !e.is_overdue).length;
+  const postponed = allEvents.filter(e => e.status === "postponed").length;
+  const done      = allEvents.filter(e => e.status === "done").length;
+  const pct = n => (n / total * 100).toFixed(1) + "%";
+  document.getElementById("seg-overdue").style.width   = pct(overdue);
+  document.getElementById("seg-pending").style.width   = pct(pending);
+  document.getElementById("seg-postponed").style.width = pct(postponed);
+  document.getElementById("seg-done").style.width      = pct(done);
+  document.getElementById("lbl-overdue").textContent   = overdue   + " overdue";
+  document.getElementById("lbl-pending").textContent   = pending   + " pending";
+  document.getElementById("lbl-postponed").textContent = postponed + " postponed";
+  document.getElementById("lbl-done").textContent      = done      + " done";
+}
+
+// ── Sidebar task list ─────────────────────────────────────────
+function renderTaskList() {
+  const el = document.getElementById("task-list");
+  if (!allTasks.length) { el.innerHTML = `<div class="empty"><div class="empty-msg">No tasks found.</div></div>`; return; }
+  el.innerHTML = allTasks.map(t => `
+    <div class="task-item">
+      <span class="task-item-name">${esc(t.name)}</span>
+      <span class="crit-pill crit-${t.criticality}">${t.criticality}</span>
+    </div>`).join("");
+}
+
+// ── Upcoming events ───────────────────────────────────────────
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll(".filter-tab").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderUpcoming();
+}
+
+function renderUpcoming() {
+  const grid   = document.getElementById("upcoming-grid");
+  const today  = new Date(); today.setHours(0,0,0,0);
+  const in14   = new Date(today); in14.setDate(in14.getDate() + 14);
+
+  let events = allEvents.filter(e => e.status === "pending" || e.status === "postponed");
+
+  if (activeFilter === "overdue")
+    events = events.filter(e => e.is_overdue);
+  else if (activeFilter === "soon")
+    events = events.filter(e => { const d = parseDate(e.due_date); return d && d <= in14; });
+
+  document.getElementById("upcoming-count").textContent = events.length;
+
+  if (!events.length) {
+    grid.innerHTML = `<div class="empty"><div class="empty-icon">✅</div><div class="empty-msg">No events for this filter.</div></div>`;
+    return;
+  }
+
+  grid.innerHTML = events.map(e => {
+    const task       = allTasks.find(t => t.task_id === e.task_id) || {};
+    const criticality = task.criticality || "low";
+    const isOverdue  = e.is_overdue;
+    const cardClass  = isOverdue ? "overdue" : e.status;
+    const dueLbl     = isOverdue
+      ? `<span class="overdue-badge">Overdue</span> <span class="card-date">📅 ${e.due_date}</span>`
+      : `<span class="card-date">📅 ${e.status === "postponed" ? (e.postponed_to || e.due_date) : e.due_date}</span>`;
+    const postponedNote = e.status === "postponed"
+      ? `<div class="card-notes">Postponed to ${e.postponed_to || "—"}${e.notes ? " · " + esc(e.notes) : ""}</div>` : "";
+    const notesHtml  = e.notes && e.status !== "postponed"
+      ? `<div class="card-notes">${esc(e.notes)}</div>` : "";
+
+    return `
+      <div class="event-card ${cardClass}" id="card-${e.event_id}">
+        <div class="card-top">
+          <div class="card-name">${esc(e.task_name)}</div>
+          <span class="crit-pill crit-${criticality}">${criticality}</span>
+        </div>
+        <div class="card-meta">${dueLbl}</div>
+        ${postponedNote}${notesHtml}
+        <div class="card-actions">
+          <button class="btn btn-done btn-sm" onclick="markDone('${e.event_id}')">✓ Mark done</button>
+          <button class="btn btn-postpone btn-sm" onclick="openPostpone('${e.event_id}','${esc(e.task_name)}')">↷ Postpone</button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+// ── Past events ───────────────────────────────────────────────
+function renderPast() {
+  const tbody = document.getElementById("past-body");
+  const past  = allEvents
+    .filter(e => e.status === "done" || e.status === "postponed")
+    .sort((a, b) => (b.completed_date || b.postponed_to || "").localeCompare(a.completed_date || a.postponed_to || ""));
+
+  document.getElementById("past-count").textContent = past.length;
+
+  if (!past.length) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty"><div class="empty-msg">No past events yet.</div></div></td></tr>`;
+    return;
+  }
+
+  const task = allTasks.find(t => t.task_id);   // lookup helper
+  tbody.innerHTML = past.map(e => {
+    const t    = allTasks.find(t => t.task_id === e.task_id) || {};
+    const crit = t.criticality || "low";
+    const dateLbl = e.status === "done"
+      ? (e.completed_date || "—")
+      : (e.postponed_to   || "—");
+    return `
+      <tr>
+        <td>${esc(e.task_name)}</td>
+        <td><span class="crit-pill crit-${crit}">${crit}</span></td>
+        <td><span class="status-badge status-${e.status}">${e.status}</span></td>
+        <td><span class="date-mono">${dateLbl}</span></td>
+        <td style="color:var(--slate-lt);font-size:12px">${esc(e.notes || "")}</td>
+      </tr>`;
+  }).join("");
+}
+
+// ── Mark done ─────────────────────────────────────────────────
+async function markDone(eventId) {
+  const today = new Date().toISOString().split("T")[0];
+  try {
+    await apiFetch({ action: "updateEvent", event_id: eventId, status: "done", completed_date: today });
+    showToast("✓ Marked as done — next event scheduled", "success");
+    await refreshAll();
+  } catch (e) {
+    showToast("Error: " + e.message, "error");
+  }
+}
+
+// ── Postpone ──────────────────────────────────────────────────
+function openPostpone(eventId, taskName) {
+  pendingPostponeId = eventId;
+  document.getElementById("postpone-task-name").textContent = taskName;
+  const d = new Date(); d.setDate(d.getDate() + 7);
+  document.getElementById("postpone-date").value = d.toISOString().split("T")[0];
+  document.getElementById("postpone-notes").value = "";
+  document.getElementById("postpone-modal").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("postpone-modal").classList.remove("open");
+  pendingPostponeId = null;
+}
+
+async function confirmPostpone() {
+  const newDate = document.getElementById("postpone-date").value;
+  const notes   = document.getElementById("postpone-notes").value;
+  if (!newDate) { showToast("Please pick a date.", "error"); return; }
+  closeModal();
+  try {
+    await apiFetch({ action: "updateEvent", event_id: pendingPostponeId,
+                     status: "postponed", postponed_to: newDate, notes });
+    showToast("↷ Task postponed to " + newDate, "success");
+    await refreshAll();
+  } catch (e) {
+    showToast("Error: " + e.message, "error");
+  }
+}
+
+// Close modal on backdrop click
+document.getElementById("postpone-modal").addEventListener("click", e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+// ── Toast ─────────────────────────────────────────────────────
+function showToast(msg, type = "") {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast" + (type ? " " + type : "");
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3000);
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function esc(str) {
+  return String(str || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function parseDate(str) {
+  if (!str) return null;
+  const d = new Date(str); return isNaN(d) ? null : d;
+}
+
+// ── Mock data for preview before API is configured ────────────
+function renderMockData() {
+  const today = new Date();
+  const d = n => { const x = new Date(today); x.setDate(x.getDate()+n); return x.toISOString().split("T")[0]; };
+  allTasks = [
+    {task_id:"TASK-001",name:"Replace HVAC air filter",criticality:"high",frequency_days:90},
+    {task_id:"TASK-002",name:"Test smoke & CO detectors",criticality:"high",frequency_days:180},
+    {task_id:"TASK-003",name:"Service boiler",criticality:"high",frequency_days:365},
+    {task_id:"TASK-004",name:"Clean gutters",criticality:"medium",frequency_days:180},
+    {task_id:"TASK-005",name:"Check roof for damage",criticality:"medium",frequency_days:365},
+  ];
+  allEvents = [
+    {event_id:"EVT-001",task_id:"TASK-001",task_name:"Replace HVAC air filter",due_date:d(-5),status:"pending",is_overdue:true,notes:""},
+    {event_id:"EVT-002",task_id:"TASK-002",task_name:"Test smoke & CO detectors",due_date:d(3),status:"pending",is_overdue:false,notes:""},
+    {event_id:"EVT-003",task_id:"TASK-004",task_name:"Clean gutters",due_date:d(12),status:"pending",is_overdue:false,notes:""},
+    {event_id:"EVT-004",task_id:"TASK-003",task_name:"Service boiler",due_date:d(45),status:"pending",is_overdue:false,notes:""},
+    {event_id:"EVT-005",task_id:"TASK-005",task_name:"Check roof for damage",due_date:d(-3),status:"postponed",is_overdue:false,postponed_to:d(14),notes:"Waiting for dry weather"},
+    {event_id:"EVT-006",task_id:"TASK-001",task_name:"Replace HVAC air filter",due_date:d(-90),status:"done",completed_date:d(-88),is_overdue:false,notes:"Used Honeywell FC100A1037"},
+  ];
+  renderAll();
+  document.getElementById("last-updated").textContent = "Preview mode (mock data)";
+}
+</script>
+</body>
+</html>
